@@ -1,421 +1,584 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Desmos Style Ultimate Simulator</title>
+    <title>Precision Incremental Simulator</title>
     <script src="https://cdn.jsdelivr.net/npm/break_infinity.js@2.0.0/dist/break_infinity.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
+        :root {
+            --bg-color: #1e1e2e;
+            --panel-bg: #252538;
+            --accent-color: #cba6f7;
+            --var-color: #89b4fa;
+            --text-color: #cdd6f4;
+            --btn-bg: #45475a;
+            --btn-hover: #585b70;
+            --save-color: #a6e3a1;
+        }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #ffffff;
-            background-image: 
-                linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-            background-size: 20px 20px;
-            color: #222222; margin: 0; padding: 20px;
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            gap: 20px;
         }
-        .container {
-            max-width: 900px; margin: 0 auto; background: #ffffff;
-            padding: 25px; border-radius: 8px; border: 1px solid #ddd;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+
+        h1, h2, h3 { margin-top: 0; color: var(--accent-color); }
+        button {
+            background-color: var(--btn-bg);
+            color: var(--text-color);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
         }
-        h1 { text-align: center; color: #333; font-weight: 400; margin-top: 0; }
-        .section { margin-bottom: 20px; padding: 15px; border: 1px solid #eee; border-radius: 6px; background-color: #fafafa; }
-        .section-title { font-weight: 600; margin-bottom: 12px; color: #444; display: flex; justify-content: space-between; }
-        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
-        @media(max-width: 600px) { .grid { grid-template-columns: 1fr; } }
-        label { display: block; margin-bottom: 5px; font-size: 0.85rem; color: #555; font-weight: 500; }
+        button:hover { background-color: var(--btn-hover); }
+        input, select, textarea {
+            background-color: #11111b;
+            border: 1px solid var(--btn-bg);
+            color: var(--text-color);
+            padding: 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .panel {
+            background-color: var(--panel-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            flex: 1;
+            overflow-y: auto;
+            max-height: 92vh;
+        }
+        #config-panel { min-width: 520px; display: flex; flex-direction: column; }
+        #game-panel { min-width: 440px; display: flex; flex-direction: column; gap: 15px; }
+
+        .tab-container { display: flex; gap: 5px; margin-bottom: 15px; border-bottom: 2px solid var(--btn-bg); padding-bottom: 5px; }
+        .tab-btn { background: #313244; color: #a6adc8; border-radius: 6px 6px 0 0; padding: 10px 15px; }
+        .tab-btn.active { background: var(--accent-color); color: #11111b; }
+        .tab-content { display: none; flex-direction: column; gap: 15px; }
+        .tab-content.active { display: flex; }
+
+        .symbol-pad { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0; }
+        .symbol-pad button { padding: 5px 10px; font-size: 0.85rem; background-color: #313244; }
+
+        .item-box { background-color: #181825; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
+        .upgrade-style { border-left: 4px solid var(--accent-color); }
+        .var-style { border-left: 4px solid var(--var-color); }
         
-        input[type="text"], input[type="number"], select {
-            width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px;
-            box-sizing: border-box; background: #ffffff; color: #111; font-family: monospace;
+        .game-upgrade-item {
+            background-color: #181825;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--accent-color);
         }
-        input.error-field { border-color: #fa5252 !important; background-color: #fff5f5 !important; }
+
+        #resource-display {
+            font-size: 2.2rem;
+            font-weight: bold;
+            text-align: center;
+            background: #11111b;
+            padding: 12px;
+            border-radius: 8px;
+            border: 2px solid var(--accent-color);
+        }
         
-        .shortcut-pad { margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap; }
-        .btn-short {
-            background: #f1f3f5; color: #333; border: 1px solid #ced4da; padding: 2px 6px;
-            font-size: 0.75rem; border-radius: 3px; cursor: pointer; font-family: monospace;
-        }
-        .btn-short:hover { background: #e9ecef; }
-
-        .switch-container { display: flex; align-items: center; gap: 10px; }
-        .switch { position: relative; display: inline-block; width: 44px; height: 22px; }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ced4da; transition: .2s; border-radius: 22px; }
-        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .2s; border-radius: 50%; }
-        input:checked + .slider { background-color: #4c6ef5; }
-        input:checked + .slider:before { transform: translateX(22px); }
-
-        .controls { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
-        button.main-btn { flex: 1; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; font-weight: 500; cursor: pointer; min-width: 100px; background: #fff; }
-        button.main-btn:hover { background: #f8f9fa; }
-        #btn_start { background: #4c6ef5; color: white; border-color: #3b5bdb; }
-        #btn_stop { background: #fa5252; color: white; border-color: #e03131; }
-        button:disabled { opacity: 0.3; cursor: not-allowed; background: #e9ecef !important; }
-
-        .status-bar { margin-top: 15px; display: flex; justify-content: space-between; font-size: 0.9rem; background: #f1f3f5; padding: 10px; border-radius: 4px; border: 1px solid #dee2e6; }
-        .tabs { display: flex; border-bottom: 2px solid #dee2e6; margin-top: 20px; overflow-x: auto; gap: 4px; }
-        .tab-btn { background: #f8f9fa; border: 1px solid #dee2e6; border-bottom: none; color: #666; padding: 8px 16px; cursor: pointer; border-radius: 4px 4px 0 0; white-space: nowrap; }
-        .tab-btn.active { background: #fff; color: #4c6ef5; border-color: #dee2e6 #dee2e6 transparent #dee2e6; border-top: 3px solid #4c6ef5; font-weight: bold; }
-        .tab-content { display: none; padding: 20px 0; }
-        .tab-content.active { display: block; }
-
-        .display-val { font-size: 1.8rem; color: #111; font-family: monospace; margin: 10px 0; text-align: center; }
-        .chart-container { position: relative; height: 300px; width: 100%; background: #ffffff; border: 1px solid #dee2e6; border-radius: 4px; padding: 8px; box-sizing: border-box; }
-        .log-box { background: #fafafa; color: #333; border: 1px solid #dee2e6; padding: 12px; border-radius: 4px; height: 150px; overflow-y: auto; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; }
+        .flex-row { display: flex; gap: 10px; align-items: center; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .full-width { width: 100%; box-sizing: border-box; }
+        .error { color: #f38ba8; font-size: 0.85rem; margin-top: 5px; display: none; }
+        .info-text { font-size: 0.85rem; color: #a6adc8; margin-bottom: 5px; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>📐 Desmos Style 커스텀 시뮬레이터 Engine</h1>
-
-    <div class="section grid">
-        <div class="switch-container">
-            <span style="font-weight: bold;">Infinity 모드 (Break Infinity)</span>
-            <label class="switch">
-                <input type="checkbox" id="use_infinity" checked onchange="resetSimulation()">
-                <span class="slider"></span>
-            </label>
+    <div id="config-panel" class="panel">
+        <div class="flex-row" style="justify-content: space-between; margin-bottom: 15px; background: #11111b; padding: 10px; border-radius: 8px;">
+            <strong style="color: var(--save-color);">💾 System Save (Decimal Mode)</strong>
+            <div class="flex-row" style="gap: 5px;">
+                <button onclick="saveToLocal()" style="background:#a6e3a1; color:#11111b;">Save Local</button>
+                <button onclick="exportData()">Export</button>
+                <button onclick="importData()">Import</button>
+            </div>
         </div>
-        <div>
-            <label>숫자 표기법 선택:</label>
-            <select id="notation_type" onchange="updateUIAll()">
-                <option value="standard">일반 표기법 (1k ~ 1Ce 단위 / 1e303↑ 지수)</option>
-                <option value="pure_sci">무조건 지수 표현법 (Scientific)</option>
-            </select>
+
+        <div class="tab-container">
+            <button class="tab-btn active" onclick="switchTab('tab-main', this)">📝 Main Setup</button>
+            <button class="tab-btn" onclick="switchTab('tab-vars', this)">📊 Formula Variables (a)</button>
+            <button class="tab-btn" onclick="switchTab('tab-upgrades', this)">🛒 Upgrades (u)</button>
+        </div>
+
+        <div id="tab-main" class="tab-content active">
+            <h3>Main Resource Formula (t = time(s))</h3>
+            <div class="info-text">* Scale up past e308 infinitely!</div>
+            <div class="flex-row" style="font-size: 1.2rem; font-weight: bold;">
+                <span>X = </span>
+                <input type="text" id="formula-input" class="full-width" value="x + 1/60 * (1 + u1) * (1+a1)" onfocus="pauseSimulation()">
+            </div>
+            <div class="error" id="formula-error">Syntax error detected in the main formula!</div>
+
+            <div class="symbol-pad">
+                <button onclick="insertSymbol('+')">+</button>
+                <button onclick="insertSymbol('-')">-</button>
+                <button onclick="insertSymbol('*')">*</button>
+                <button onclick="insertSymbol('/')">/</button>
+                <button onclick="insertSymbol('^2')">^2</button>
+                <button onclick="insertSymbol('^')">^</button>
+                <button onclick="insertSymbol('log()')">log()</button>
+                <button onclick="insertSymbol('floor()')">floor()</button>
+                <button onclick="insertSymbol('(')">(</button>
+                <button onclick="insertSymbol(')')">)</button>
+                <button onclick="insertSymbol('t')">t</button>
+            </div>
+        </div>
+
+        <div id="tab-vars" class="tab-content">
+            <div class="flex-row" style="justify-content: space-between;">
+                <h3>📊 Variable Setup</h3>
+                <button onclick="createNewVariable()" style="background-color: var(--var-color); color: #11111b;">+ Add Variable</button>
+            </div>
+            <div id="variable-setup-list"></div>
+        </div>
+
+        <div id="tab-upgrades" class="tab-content">
+            <div class="flex-row" style="justify-content: space-between;">
+                <h3>🛒 Upgrade Shop Design</h3>
+                <button onclick="createNewUpgrade()">+ Add Upgrade</button>
+            </div>
+            <div id="upgrade-setup-list"></div>
         </div>
     </div>
 
-    <div class="section">
-        <div class="section-title">📝 변수 공식 설정</div>
-        <div class="grid">
-            <script>
-                const varList = ['x', 'y', 'z', 'a', 'b', 'c'];
-                const defaultFormulas = { x: 'x + 1', y: 'y + t', z: 'x ^ 2', a: 'LOG.(x + 1)', b: 'FLOOR(y / 2)', c: '10 ^ 50' };
-                const defaultInits = { x: '0', y: '0', z: '0', a: '0', b: '0', c: '1' };
-
-                varList.forEach(v => {
-                    document.write(`
-                        <div>
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <label style="font-weight:bold;">변수 ${v.toUpperCase()} 공식 & 초기값</label>
-                                <input type="text" id="init_${v}" value="${defaultInits[v]}" style="width:65px; padding:2px; text-align:center; font-size:0.8rem;">
-                            </div>
-                            <input type="text" id="formula_${v}" value="${defaultFormulas[v]}" style="margin-top:4px;">
-                            <div class="shortcut-pad">
-                                <button class="btn-short" onclick="addText('formula_${v}','${v}')">${v}</button>
-                                <button class="btn-short" onclick="addText('formula_${v}','t')">t</button>
-                                <button class="btn-short" onclick="addText('formula_${v}','+')">+</button>
-                                <button class="btn-short" onclick="addText('formula_${v}','*')">*</button>
-                                <button class="btn-short" onclick="addText('formula_${v}','/')">/</button>
-                                <button class="btn-short" onclick="addText('formula_${v}','^')">^</button>
-                                <button class="btn-short" onclick="addText('formula_${v}','LOG.()')">LOG.</button>
-                                <button class="btn-short" onclick="addText('formula_${v}','FLOOR()')">FLOOR</button>
-                            </div>
-                        </div>
-                    `);
-                });
-            </script>
+    <div id="game-panel" class="panel">
+        <h2>🎮 Simulation Panel</h2>
+        
+        <div id="resource-display">
+            X = <span id="resource-val">0.00</span>
         </div>
+        
+        <div style="background: #11111b; padding: 12px; border-radius: 8px; display:flex; flex-direction:column; gap:8px;">
+            <div class="flex-row" style="justify-content: space-between; font-size: 0.9rem;">
+                <span>Time (t): <strong id="time-val" style="color:var(--accent-color);">0.00</strong>s</span>
+                <span>Speed: <strong id="tick-text" style="color:var(--var-color);">60 ticks/s</strong></span>
+            </div>
+            
+            <div class="flex-row">
+                <span style="font-size:0.8rem;">Tickrate:</span>
+                <input type="range" id="tick-slider" min="1" max="60" step="1" value="60" style="flex:1;" oninput="updateTickRate()">
+            </div>
+
+            <div class="flex-row" style="justify-content: center; gap: 8px; margin-top: 5px;">
+                <button id="btn-toggle-run" onclick="toggleSimulation()" style="background-color: #a6e3a1; color: #11111b; padding: 8px 16px;">▶ Start</button>
+                <button onclick="stepOneFrame()" style="background-color: #89b4fa; color: #11111b;">⏱️ 1 Tick</button>
+                <button onclick="resetGame()" style="background-color: #f38ba8; color: #11111b;">Reset</button>
+            </div>
+        </div>
+
+        <hr style="border-color: var(--btn-bg); margin: 5px 0;">
+
+        <h3>Variables Status</h3>
+        <div id="game-var-display" style="font-size:0.95rem; display:flex; flex-direction:column; gap:6px; color:#a6e3a1; background:#11111b; padding:10px; border-radius:6px;"></div>
+
+        <hr style="border-color: var(--btn-bg); margin: 5px 0;">
+
+        <h3>Shop (Upgrades)</h3>
+        <div id="game-upgrade-list"></div>
     </div>
 
-    <div class="section grid">
-        <div><label>실행 주기 (초):</label><input type="number" id="interval_sec" value="0.2" step="0.1" min="0.1"></div>
-        <div><label>목표 틱 제한 (0은 무한):</label><input type="number" id="max_ticks" value="0" min="0"></div>
-    </div>
-
-    <div class="controls">
-        <button class="main-btn" id="btn_step">수동 한 틱</button>
-        <button class="main-btn" id="btn_start">자동 시작</button>
-        <button class="main-btn" id="btn_stop" disabled>정지</button>
-        <button class="main-btn" id="btn_reset">리셋</button>
-    </div>
-
-    <div class="status-bar">
-        <span>엔진 상태: <b id="status_text">대기중</b></span>
-        <span>진행 틱: <b id="status_t" style="color:#4c6ef5;">0</b></span>
-    </div>
-
-    <div class="tabs">
-        <button class="tab-btn active" onclick="openTab(event, 'tab_summary')">대시보드</button>
-        <script>varList.forEach(v => { document.write(`<button class="tab-btn" onclick="openTab(event, 'tab_${v}')">${v.toUpperCase()}</button>`); });</script>
-        <button class="tab-btn" onclick="openTab(event, 'tab_logs')">로그</button>
-    </div>
-
-    <div id="tab_summary" class="tab-content active"><div class="grid" id="summary_grid"></div></div>
     <script>
-        varList.forEach(v => {
-            document.write(`
-                <div id="tab_${v}" class="tab-content">
-                    <div class="display-val" id="val_${v}">0</div>
-                    <div class="chart-container"><canvas id="chart_${v}"></canvas></div>
-                </div>
-            `);
-        });
-    </script>
-    <div id="tab_logs" class="tab-content"><div class="log-box" id="log_output"></div></div>
-</div>
+        const D = (val) => new Decimal(val);
 
-<script>
-    window._D = Decimal; // 변수명 충돌 원천 차단을 위해 글로벌 네임스페이스 격리 보호
-    let currentTick = 0;
-    let vars = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 };
-    let historyData = { t: [], x: [], y: [], z: [], a: [], b: [], c: [] };
-    let charts = {}; let timerId = null; let isRunning = false;
-
-    const prefixes = ["", "k", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Ce"];
-
-    function addText(id, text) {
-        const input = document.getElementById(id);
-        const start = input.selectionStart;
-        input.value = input.value.substring(0, start) + text + input.value.substring(input.selectionEnd);
-        input.focus();
-        let offset = text.includes('()') ? text.length - 1 : text.length;
-        input.setSelectionRange(start + offset, start + offset);
-    }
-
-    function openTab(evt, tabId) {
-        const contents = document.getElementsByClassName("tab-content");
-        for (let i = 0; i < contents.length; i++) contents[i].style.display = "none";
-        const tabs = document.getElementsByClassName("tab-btn");
-        for (let i = 0; i < tabs.length; i++) tabs[i].classList.remove("active");
-        document.getElementById(tabId).style.display = "block";
-        evt.currentTarget.classList.add('active');
-        const v = tabId.replace('tab_', '');
-        if(charts[v]) charts[v].update('none');
-    }
-
-    function formatValue(rawVal, useInfinity) {
-        let mode = document.getElementById('notation_type').value;
-        let d = useInfinity ? ((rawVal instanceof _D) ? rawVal : new _D(rawVal || 0)) : new _D(Number(rawVal) || 0);
+        let game = {
+            x: D(0),
+            t: D(0),
+            upgrades: [],   
+            variables: []   
+        };
         
-        if (d.isNaN()) return "NaN";
-        if (!d.isFinite()) return "Infinity";
-        if (d.layer >= 2 || (d.layer === 1 && d.mag >= 1000000)) return "1e" + (d.layer === 2 ? d.mag : Math.log10(d.mag)).toFixed(2) + "M";
-        if (mode === "pure_sci") return d.isZero() ? "0" : d.toStringWithDecimalPlaces(4);
+        let isRunning = false;
+        let ticksPerSecond = 60;
+        let lastActiveInput = document.getElementById('formula-input');
+        let intervalId = null;
 
-        let abs = d.abs();
-        if (abs.gte(new _D("1e303"))) return d.toStringWithDecimalPlaces(4);
-        if (abs.lt(1000)) { let n = d.toNumber(); return Number.isInteger(n) ? n.toString() : n.toFixed(4).replace(/\.?0+$/, ""); }
-        
-        let exp = abs.log10().floor().toNumber();
-        let pIndex = Math.floor(exp / 3);
-        if (pIndex < prefixes.length) {
-            return d.div(new _D(10).pow(pIndex * 3)).toNumber().toFixed(2).replace(/\.?0+$/, "") + " " + prefixes[pIndex];
+        window.onload = () => {
+            if(!loadFromLocal()) {
+                game.variables.push({ formula: "a1 + 1.25^u2 * a3", lastVal: D(1) });
+                game.variables.push({ formula: "u3", lastVal: D(0) });
+                
+                game.upgrades.push({ count: 0, costFormula: "count * 1.15^count", capFormula: "Infinity" });
+                game.upgrades.push({ count: 0, costFormula: "1.5^count", capFormula: "Infinity" });
+                game.upgrades.push({ count: 0, costFormula: "100 * (1 + count^1.5 / 10)", capFormula: "Infinity" });
+                
+                renderSetupLists();
+                updateGameUI();
+            }
+            startTimerLoop();
+        };
+
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
         }
-        return d.toStringWithDecimalPlaces(4);
-    }
 
-    // 💥 버그 수정의 핵심: 안전한 토큰 변환기
-    function parseCustomFormula(formulaStr, useInfinity) {
-        let s = formulaStr.replace(/\s+/g, '');
-        // 함수 가공 소문자 표준화
-        s = s.replace(/LOG\.\((.*?)\)/gi, "LOG($1)");
-        s = s.replace(/FLOOR\((.*?)\)/gi, "FLOOR($1)");
+        function insertSymbol(symbol) {
+            if (!lastActiveInput) return;
+            let start = lastActiveInput.selectionStart;
+            let end = lastActiveInput.selectionEnd;
+            let text = lastActiveInput.value;
+            lastActiveInput.value = text.substring(0, start) + symbol + text.substring(end);
+            lastActiveInput.focus();
+            
+            let moveOffset = symbol.length;
+            if(symbol.includes('()')) moveOffset = symbol.indexOf('(') + 1;
+            lastActiveInput.selectionStart = lastActiveInput.selectionEnd = start + moveOffset;
+        }
 
-        // 기호 및 연산자 기준으로 안전하게 분리 후 거듭제곱(^) 결합 규칙 재조립
-        let tokens = s.split(/([\+\-\*\/\(\),])/);
-        for(let i=0; i<tokens.length; i++) {
-            if(tokens[i].includes('^')) {
-                let parts = tokens[i].split('^');
-                if(parts.length === 2) {
-                    tokens[i] = useInfinity ? `_D.pow(${parts[0]},${parts[1]})` : `Math.pow(${parts[0]},${parts[1]})`;
-                }
+        function updateTickRate() {
+            ticksPerSecond = parseInt(document.getElementById('tick-slider').value);
+            document.getElementById('tick-text').innerText = ticksPerSecond + " ticks/s";
+            if (isRunning) startTimerLoop();
+        }
+
+        function pauseSimulation() {
+            if(isRunning) toggleSimulation();
+        }
+
+        function createNewVariable() {
+            game.variables.push({ formula: "0", lastVal: D(0) });
+            renderSetupLists();
+            updateGameUI();
+        }
+
+        function removeVariableSetup(index) {
+            game.variables.splice(index, 1);
+            renderSetupLists();
+            updateGameUI();
+        }
+
+        function createNewUpgrade() {
+            game.upgrades.push({ count: 0, costFormula: "10", capFormula: "Infinity" });
+            renderSetupLists();
+            updateGameUI();
+        }
+
+        function removeUpgradeSetup(index) {
+            game.upgrades.splice(index, 1);
+            renderSetupLists();
+            updateGameUI();
+        }
+
+        function renderSetupLists() {
+            const varContainer = document.getElementById('variable-setup-list');
+            varContainer.innerHTML = "";
+            game.variables.forEach((v, idx) => {
+                const div = document.createElement('div');
+                div.className = 'item-box var-style';
+                div.innerHTML = `
+                    <div class="flex-row" style="justify-content: space-between;">
+                        <strong>Variable ID: <span style="color:var(--var-color)">a${idx+1}</span></strong>
+                        <button onclick="removeVariableSetup(${idx})" style="background:#f38ba8; color:#11111b; padding:2px 6px; font-size:0.8rem;">Delete</button>
+                    </div>
+                    <div style="margin-top:5px;">
+                        <input type="text" id="var-formula-${idx}" class="full-width" value="${v.formula}" onfocus="pauseSimulation()">
+                    </div>
+                `;
+                varContainer.appendChild(div);
+                document.getElementById(`var-formula-${idx}`).addEventListener('input', function() { game.variables[idx].formula = this.value; });
+                document.getElementById(`var-formula-${idx}`).addEventListener('focus', function() { lastActiveInput = this; });
+            });
+
+            const upgContainer = document.getElementById('upgrade-setup-list');
+            upgContainer.innerHTML = "";
+            game.upgrades.forEach((u, idx) => {
+                const div = document.createElement('div');
+                div.className = 'item-box upgrade-style';
+                div.innerHTML = `
+                    <div class="flex-row" style="justify-content: space-between;">
+                        <strong>Upgrade ID: <span style="color:var(--accent-color)">u${idx+1}</span></strong>
+                        <button onclick="removeUpgradeSetup(${idx})" style="background:#f38ba8; color:#11111b; padding:2px 6px; font-size:0.8rem;">Delete</button>
+                    </div>
+                    <div class="grid-2" style="margin-top:5px;">
+                        <div>
+                            <label style="font-size:0.8rem;">Cost Formula (var: count)</label>
+                            <input type="text" id="cost-formula-${idx}" class="full-width" value="${u.costFormula}" onfocus="pauseSimulation()">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem;">Max Level Formula (Cap)</label>
+                            <input type="text" id="cost-cap-${idx}" class="full-width" value="${u.capFormula}" onfocus="pauseSimulation()">
+                        </div>
+                    </div>
+                `;
+                upgContainer.appendChild(div);
+                document.getElementById(`cost-formula-${idx}`).addEventListener('input', function() { game.upgrades[idx].costFormula = this.value; });
+                document.getElementById(`cost-cap-${idx}`).addEventListener('input', function() { game.upgrades[idx].capFormula = this.value; updateGameUI(); });
+                document.getElementById(`cost-formula-${idx}`).addEventListener('focus', function() { lastActiveInput = this; });
+                document.getElementById(`cost-cap-${idx}`).addEventListener('focus', function() { lastActiveInput = this; });
+            });
+        }
+
+        function evaluateToDecimal(formulaStr, snapshotVars, localScope = {}) {
+            try {
+                let formula = formulaStr.trim();
+                if(!formula) return D(0);
+                if(formula === "Infinity") return D(Infinity);
+                
+                formula = formula.replace(/\bfloor\(/g, "FLOOR(");
+                formula = formula.replace(/\blog\(/g, "LOG(");
+
+                formula = formula.replace(/(?<![A-Za-z0-9_\.]|")(\d+(\.\d+)?([eE][+-]?\d+)?)(?!")/g, 'D("$1")');
+
+                game.upgrades.forEach((u, idx) => {
+                    let regex = new RegExp(`\\bu${idx+1}\\b`, 'g');
+                    formula = formula.replace(regex, `D("${u.count}")`);
+                });
+
+                game.variables.forEach((v, idx) => {
+                    let regex = new RegExp(`\\ba${idx+1}\\b`, 'g');
+                    let valStr = snapshotVars[`a${idx+1}`] ? snapshotVars[`a${idx+1}`].toString() : "0";
+                    formula = formula.replace(regex, `D("${valStr}")`);
+                });
+
+                if (localScope.count !== undefined) formula = formula.replace(/\bcount\b/g, `D("${localScope.count}")`);
+                formula = formula.replace(/\bt\b/g, `D("${game.t.toString()}")`);
+                formula = formula.replace(/\bx\b/g, `D("${game.x.toString()}")`);
+
+                let powRegex = /D\("([^"]+)"\)\s*\^\s*D\("([^"]+)"\)/g;
+                while(powRegex.test(formula)) { formula = formula.replace(powRegex, 'D("$1").pow("$2")'); }
+                formula = formula.replace(/([A-Za-z0-9_\.()."]+)\s*\^\s*([A-Za-z0-9_\.()."]+)/g, "($1).pow($2)");
+
+                formula = formula.replace(/([A-Za-z0-9_\.()."]+)\s*\*\s*([A-Za-z0-9_\.()."]+)/g, "($1).times($2)");
+                formula = formula.replace(/([A-Za-z0-9_\.()."]+)\s*\/\s*([A-Za-z0-9_\.()."]+)/g, "($1).div($2)");
+                formula = formula.replace(/([A-Za-z0-9_\.()."]+)\s*\+\s*([A-Za-z0-9_\.()."]+)/g, "($1).add($2)");
+                formula = formula.replace(/([A-Za-z0-9_\.()."]+)\s*\-\s*([A-Za-z0-9_\.()."]+)/g, "($1).sub($2)");
+
+                formula = formula.replace(/FLOOR\(([^)]+)\)/g, "($1).floor()");
+                formula = formula.replace(/LOG\(([^)]+)\)/g, "($1).log10()");
+
+                let evalFn = new Function('D', `return (${formula});`);
+                let finalVal = evalFn(D);
+                
+                return (finalVal instanceof Decimal && !isNaN(finalVal.mantissa)) ? finalVal : D(0);
+            } catch (e) {
+                return null; 
             }
         }
-        s = tokens.join('');
-        
-        if(useInfinity) {
-            s = s.replace(/LOG\((.*?)\)/g, "_D.log10($1)");
-            s = s.replace(/FLOOR\((.*?)\)/g, "_D.floor($1)");
-        } else {
-            s = s.replace(/LOG\((.*?)\)/g, "Math.log10($1)");
-            s = s.replace(/FLOOR\((.*?)\)/g, "Math.floor($1)");
+
+        function formatDecimal(decimalObj) {
+            if (!(decimalObj instanceof Decimal)) return "0.00";
+            if (decimalObj.eq(Infinity)) return "Infinity";
+            if (decimalObj.lt(1e6)) {
+                return decimalObj.toNumber().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            return decimalObj.mantissa.toFixed(2) + "e" + decimalObj.exponent;
         }
-        return s;
-    }
 
-    function evalFormula(parsedStr, currentVars, useInfinity) {
-        let context = { t: currentTick };
-        varList.forEach(v => { context[v] = useInfinity ? new _D(currentVars[v]) : Number(currentVars[v]); });
-        
-        // 브레이크 인피니티 라이브러리를 안전한 스코프 변수로 숨겨 바인딩
-        if(useInfinity) context['_D'] = _D;
+        function tick() {
+            let dt = D(1).div(ticksPerSecond);
+            game.t = game.t.add(dt);
 
-        try {
-            const fn = new Function(...Object.keys(context), `return (${parsedStr});`);
-            let res = fn(...Object.values(context));
-            if(useInfinity) {
-                let d = (res instanceof _D) ? res : new _D(res);
-                if(d.isNaN()) throw new Error("결과가 숫자가 아닙니다 (NaN 발생)");
-                return d;
+            let snapshotVars = {};
+            game.variables.forEach((v, idx) => { snapshotVars[`a${idx+1}`] = v.lastVal; });
+
+            game.variables.forEach((v, idx) => {
+                let val = evaluateToDecimal(v.formula, snapshotVars);
+                v.lastVal = (val !== null) ? val : D(0);
+            });
+
+            let currentVars = {};
+            game.variables.forEach((v, idx) => { currentVars[`a${idx+1}`] = v.lastVal; });
+
+            let formulaStr = document.getElementById('formula-input').value;
+            let newX = evaluateToDecimal(formulaStr, currentVars);
+            
+            if (newX !== null) {
+                document.getElementById('formula-error').style.display = 'none';
+                game.x = newX;
             } else {
-                let n = Number(res);
-                if(isNaN(n) || !isFinite(n)) throw new Error("범위를 초과했거나 잘못된 연산입니다.");
-                return n;
+                document.getElementById('formula-error').style.display = 'block';
             }
-        } catch(e) {
-            return { error: true, message: e.message };
-        }
-    }
 
-    function resetSimulation() {
-        stopSimulation();
-        currentTick = 0;
-        const useInfinity = document.getElementById('use_infinity').checked;
-        
-        varList.forEach(v => {
-            document.getElementById('formula_' + v).classList.remove('error-field');
-            let raw = document.getElementById('init_' + v).value;
-            vars[v] = useInfinity ? new _D(raw || 0) : Number(raw || 0);
-        });
+            const varDisplay = document.getElementById('game-var-display');
+            if(game.variables.length === 0) varDisplay.innerHTML = "<span style='color:#6c7086;'>No variables registered</span>";
+            else varDisplay.innerHTML = game.variables.map((v, idx) => `<span><b>a${idx+1}</b> = ${formatDecimal(v.lastVal)}</span>`).join('');
 
-        historyData = { t: [0] };
-        varList.forEach(v => { historyData[v] = [useInfinity ? vars[v].toNumber() : vars[v]]; });
-
-        const summaryGrid = document.getElementById('summary_grid');
-        summaryGrid.innerHTML = '';
-        varList.forEach(v => {
-            summaryGrid.innerHTML += `
-                <div style="background:#f8f9fa; padding:15px; border-radius:4px; text-align:center; border:1px solid #dee2e6;">
-                    <span style="color:#555; font-weight:600; font-size:0.85rem;">${v.toUpperCase()}</span>
-                    <div id="sum_val_${v}" style="font-size:1.4rem; font-family:monospace; margin-top:5px;">0</div>
-                </div>`;
-        });
-
-        document.getElementById('status_t').innerText = currentTick;
-        updateUIAll();
-        initCharts();
-        document.getElementById('log_output').innerHTML = `[엔진 셋업 완료] Infinity 모드: ${useInfinity}\n`;
-    }
-
-    function updateUIAll() {
-        const useInfinity = document.getElementById('use_infinity').checked;
-        varList.forEach(v => {
-            let formatted = formatValue(vars[v], useInfinity);
-            if(document.getElementById('val_' + v)) document.getElementById('val_' + v).innerText = formatted;
-            if(document.getElementById('sum_val_' + v)) document.getElementById('sum_val_' + v).innerText = formatted;
-        });
-    }
-
-    function runTick() {
-        const useInfinity = document.getElementById('use_infinity').checked;
-        const maxTicks = parseInt(document.getElementById('max_ticks').value) || 0;
-
-        if (maxTicks > 0 && currentTick >= maxTicks) {
-            stopSimulation();
-            alert(`[완료] 목표치인 ${maxTicks} 틱에 도달했습니다.`);
-            return;
+            updateGameUI();
         }
 
-        currentTick++;
-        document.getElementById('status_t').innerText = currentTick;
-
-        let snapshot = {};
-        varList.forEach(v => { snapshot[v] = useInfinity ? new _D(vars[v]) : vars[v]; });
-
-        let logs = [];
-        for (let v of varList) {
-            let raw = document.getElementById('formula_' + v).value;
-            let parsed = parseCustomFormula(raw, useInfinity);
-            let result = evalFormula(parsed, snapshot, useInfinity);
-
-            // 🚨 버그 발생 시 실시간 팝업 알림 및 중단 시스템
-            if (result && result.error) {
-                stopSimulation();
-                document.getElementById('formula_' + v).classList.add('error-field');
-                alert(`[수식 에러 발생!] 변수 [ ${v.toUpperCase()} ] 에 잘못된 수식이 있습니다.\n\n❌ 에러 메세지: ${result.message}\nℹ️ 수정 후 리셋을 눌러주세요.`);
-                return;
-            }
-            vars[v] = result;
-            logs.push(`${v.toUpperCase()}:${formatValue(vars[v], useInfinity)}`);
+        function startTimerLoop() {
+            if(intervalId) clearInterval(intervalId);
+            intervalId = setInterval(() => { if (isRunning) tick(); }, 1000 / ticksPerSecond);
         }
 
-        // 📈 고성능 메모리 누수 방지 스케일 그래프 압축 알고리즘
-        historyData.t.push(currentTick);
-        varList.forEach(v => {
-            let num = useInfinity ? vars[v].toNumber() : vars[v];
-            if(!isFinite(num)) num = 1e308;
-            historyData[v].push(num);
-        });
+        function stepOneFrame() {
+            if (isRunning) toggleSimulation();
+            tick();
+        }
 
-        // 데이터가 100개를 넘어가면 짝수 인덱스를 솎아내어 메모리 저장 공간 확보 및 전체 스케일 유지
-        if (historyData.t.length > 100) {
-            historyData.t = historyData.t.filter((_, i) => i % 2 === 0 || i === historyData.t.length - 1);
-            varList.forEach(v => {
-                historyData[v] = historyData[v].filter((_, i) => i % 2 === 0 || i === historyData[v].length - 1);
+        function updateGameUI() {
+            document.getElementById('resource-val').innerText = formatDecimal(game.x);
+            document.getElementById('time-val').innerText = game.t.toFixed(2);
+            
+            const shopContainer = document.getElementById('game-upgrade-list');
+            shopContainer.innerHTML = "";
+
+            let dummyVars = {};
+            game.variables.forEach((v, i) => dummyVars[`a${i+1}`] = v.lastVal);
+            
+            game.upgrades.forEach((u, idx) => {
+                let cost = evaluateToDecimal(u.costFormula, dummyVars, { count: u.count });
+                let cap = evaluateToDecimal(u.capFormula, dummyVars, { count: u.count });
+
+                if (cost === null) cost = D(Infinity);
+                if (cap === null) cap = D(0);
+
+                let isMax = D(u.count).gte(cap);
+                let btnText = isMax ? "MAX" : `Buy (Cost: ${formatDecimal(cost)})`;
+                let isDisabled = game.x.lt(cost) || isMax;
+
+                const div = document.createElement('div');
+                div.className = 'game-upgrade-item';
+                div.innerHTML = `
+                    <div>
+                        <strong>Upgrade u${idx+1}</strong> (Owned: ${u.count} / ${formatDecimal(cap)})<br>
+                        <span style="font-size:0.8rem; color:#b4befe;">Cost: ${u.costFormula} | Cap: ${u.capFormula}</span>
+                    </div>
+                    <div class="flex-row">
+                        <button onclick="buyUpgrade(${idx})" ${isDisabled ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}>${btnText}</button>
+                        <button onclick="buyMaxUpgrade(${idx})" ${isMax || game.x.lt(cost) ? 'disabled style="opacity:0.5; background-color:#313244;"' : 'style="background-color:#89b4fa; color:#11111b;"'}>Buy Max</button>
+                    </div>
+                `;
+                shopContainer.appendChild(div);
             });
         }
 
-        varList.forEach(v => {
-            if (charts[v]) {
-                charts[v].data.labels = historyData.t;
-                charts[v].data.datasets[0].data = historyData[v];
-                charts[v].update('none');
+        function buyUpgrade(index) {
+            let u = game.upgrades[index];
+            let dummyVars = {};
+            game.variables.forEach((v, i) => dummyVars[`a${i+1}`] = v.lastVal);
+
+            let cost = evaluateToDecimal(u.costFormula, dummyVars, { count: u.count });
+            let cap = evaluateToDecimal(u.capFormula, dummyVars, { count: u.count });
+
+            if (u && game.x.gte(cost) && D(u.count).lt(cap)) {
+                game.x = game.x.sub(cost);
+                u.count++;
+                updateGameUI();
             }
-        });
+        }
 
-        updateUIAll();
-        let logLine = `[Tick ${currentTick}] ` + logs.join('  |  ');
-        let oldLogs = document.getElementById('log_output').innerHTML.split('\n');
-        if(oldLogs.length > 80) oldLogs.pop();
-        document.getElementById('log_output').innerHTML = logLine + '\n' + oldLogs.join('\n');
-    }
+        function buyMaxUpgrade(index) {
+            let u = game.upgrades[index];
+            let dummyVars = {};
+            game.variables.forEach((v, i) => dummyVars[`a${i+1}`] = v.lastVal);
 
-    function startSimulation() {
-        if(isRunning) return;
-        isRunning = true;
-        document.getElementById('status_text').innerText = "가동중";
-        document.getElementById('status_text').style.color = "#4c6ef5";
-        document.getElementById('btn_start').disabled = true;
-        document.getElementById('btn_step').disabled = true;
-        document.getElementById('btn_stop').disabled = false;
-        timerId = setInterval(runTick, (parseFloat(document.getElementById('interval_sec').value) || 0.2) * 1000);
-    }
-
-    function stopSimulation() {
-        if(!isRunning) return;
-        isRunning = false;
-        document.getElementById('status_text').innerText = "정지됨";
-        document.getElementById('status_text').style.color = "#fa5252";
-        document.getElementById('btn_start').disabled = false;
-        document.getElementById('btn_step').disabled = false;
-        document.getElementById('btn_stop').disabled = true;
-        if(timerId) { clearInterval(timerId); timerId = null; }
-    }
-
-    function initCharts() {
-        varList.forEach(v => {
-            if(charts[v]) charts[v].destroy();
-            const ctx = document.getElementById(`chart_${v}`).getContext('2d');
-            charts[v] = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: historyData.t,
-                    datasets: [{ data: historyData[v], borderColor: '#4c6ef5', backgroundColor: 'rgba(76, 110, 245, 0.02)', borderWidth: 1.5, pointRadius: 0, fill: true }]
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    scales: {
-                        x: { grid: { color: 'rgba(0, 0, 0, 0.03)' }, ticks: { color: '#666', font: { size: 9 } } },
-                        y: { grid: { color: 'rgba(0, 0, 0, 0.03)' }, ticks: { color: '#666', font: { size: 9 } } }
-                    },
-                    plugins: { legend: { display: false } }
+            for (let safety = 0; safety < 500; safety++) {
+                let cost = evaluateToDecimal(u.costFormula, dummyVars, { count: u.count });
+                let cap = evaluateToDecimal(u.capFormula, dummyVars, { count: u.count });
+                
+                if (game.x.gte(cost) && D(u.count).lt(cap)) {
+                    game.x = game.x.sub(cost);
+                    u.count++;
+                } else {
+                    break;
                 }
-            });
-        });
-    }
+            }
+            updateGameUI();
+        }
 
-    document.getElementById('btn_step').addEventListener('click', runTick);
-    document.getElementById('btn_start').addEventListener('click', startSimulation);
-    document.getElementById('btn_stop').addEventListener('click', stopSimulation);
-    document.getElementById('btn_reset').addEventListener('click', resetSimulation);
-    window.onload = resetSimulation;
-</script>
+        function toggleSimulation() {
+            isRunning = !isRunning;
+            const btn = document.getElementById('btn-toggle-run');
+            if (isRunning) {
+                btn.innerText = "⏸️ Pause";
+                btn.style.backgroundColor = "#f9e2af";
+            } else {
+                btn.innerText = "▶ Start";
+                btn.style.backgroundColor = "#a6e3a1";
+            }
+        }
+
+        function resetGame() {
+            game.x = D(0);
+            game.t = D(0);
+            game.upgrades.forEach(u => u.count = 0);
+            game.variables.forEach(v => v.lastVal = D(0));
+            updateGameUI();
+        }
+
+        function getSavePayload() {
+            return {
+                mainFormula: document.getElementById('formula-input').value,
+                gameStr: JSON.stringify({
+                    x: game.x.toString(),
+                    t: game.t.toString(),
+                    upgrades: game.upgrades,
+                    variables: game.variables.map(v => ({ formula: v.formula, lastVal: v.lastVal.toString() }))
+                })
+            };
+        }
+
+        function loadPayload(payload) {
+            try {
+                document.getElementById('formula-input').value = payload.mainFormula;
+                let core = JSON.parse(payload.gameStr);
+                game.x = D(core.x);
+                game.t = D(core.t);
+                game.upgrades = core.upgrades;
+                game.variables = core.variables.map(v => ({ formula: v.formula, lastVal: D(v.lastVal) }));
+                renderSetupLists();
+                updateGameUI();
+                return true;
+            } catch(e) {
+                alert("Failed to load save file!");
+                return false;
+            }
+        }
+
+        function saveToLocal() {
+            localStorage.setItem("incremental_sim_infinity_fixed", JSON.stringify(getSavePayload()));
+            alert("Saved to local storage!");
+        }
+
+        function loadFromLocal() {
+            let data = localStorage.getItem("incremental_sim_infinity_fixed");
+            if (data) return loadPayload(JSON.parse(data));
+            return false;
+        }
+
+        function exportData() {
+            let str = btoa(encodeURIComponent(JSON.stringify(getSavePayload())));
+            let tempTxt = document.createElement("textarea");
+            document.body.appendChild(tempTxt);
+            tempTxt.value = str;
+            tempTxt.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempTxt);
+            alert("Save code copied to clipboard!");
+        }
+
+        function importData() {
+            let code = prompt("Enter save code:");
+            if (!code) return;
+            try {
+                let parsed = JSON.parse(decodeURIComponent(atob(code)));
+                if(loadPayload(parsed)) alert("Load successful!");
+            } catch(e) {
+                alert("Failed to parse save code!");
+            }
+        }
+    </script>
 </body>
 </html>
 
