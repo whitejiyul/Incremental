@@ -9,6 +9,7 @@ main{padding-bottom:130px}.dock{position:fixed;right:10px;bottom:10px;z-index:50
 .c-loop{color:#ffffff!important}.c-mega{color:#34d399!important}.c-super{color:#38bdf8!important}.c-ultra{color:#f472b6!important}
 .btn-loop{background:#e5e7eb!important;color:#111318!important}.btn-mega{background:#15803d!important;color:#ecfdf5!important}.btn-super{background:#1d4ed8!important;color:#eff6ff!important}.btn-ultra{background:#be185d!important;color:#fdf2f8!important}
 .tab-active{outline:2px solid #94a3b8}
+.ms-grid{display:grid;grid-template-columns:1fr;gap:7px;margin-top:9px}.ms-item{background:#111318;border:1px solid #30343d;border-radius:6px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;gap:10px}.ms-item.done{border-color:#f472b6;background:#1f1520}.ms-item small{display:block;color:#aaa;font-size:12px;margin-top:2px}.ms-badge{font-size:11px;font-weight:bold;padding:3px 7px;border-radius:4px;background:#262a33;color:#999;white-space:nowrap}.ms-item.done .ms-badge{background:#be185d;color:#fdf2f8}
 </style>
 </head>
 <body><main>
@@ -58,49 +59,85 @@ main{padding-bottom:130px}.dock{position:fixed;right:10px;bottom:10px;z-index:50
 </div>
 <script>
 "use strict";
-const fresh=()=>({p:0,l:0,m:0,s:0,w:0,x:0,t:0,ultraDone:false,u:Array(11).fill(0),auto:false,autoMega:false});
+const fresh=()=>({p:0,l:0,m:0,s:0,w:0,x:0,t:0,ultraDone:false,u:Array(15).fill(0),auto:false,autoMega:false});
 let g;
 try{g=JSON.parse(localStorage.getItem("loopIncrementalSave"))||fresh()}catch(e){g=fresh()}
-if(!g||!Array.isArray(g.u)||g.u.length<9||g.u.length>11)g=fresh();
-const max=[1,1,8,10,1,1,5,1,8,1,1];
+if(!g||!Array.isArray(g.u)||g.u.length<9||g.u.length>15)g=fresh();
+const max=[1,1,8,10,1,1,5,1,8,1,1,1,1,36,1];
 g.u=max.map((m,i)=>Math.max(0,Math.min(Number(g.u[i])||0,m)));
 g.p=Number(g.p)||0;g.l=Number(g.l)||0;g.m=Number(g.m)||0;g.s=Number(g.s)||0;g.w=Number(g.w)||0;g.x=Number(g.x)||0;g.t=Number(g.t)||0;g.ultraDone=Boolean(g.ultraDone||g.x>=1);g.auto=!!g.auto;g.autoMega=!!g.autoMega;
 let tab="MAIN",last=Date.now(),autoClock=0,autoMegaClock=0,secretStep=0;
 const $=id=>document.getElementById(id);
 const fmt=n=>!Number.isFinite(n)?"∞":n<1e6?n.toLocaleString("en-US",{maximumFractionDigits:2}):n.toExponential(2);
-const names=["코어 생성기","위상 고정 장치","자동 루프 순환기","루프 수확 증폭기","초월 위상 동기화","초월 포인트 증폭기","위상 잔류 보존기","초월 계승 각인","메가루프 획득 증폭기","초월 영구 보존기","초월 파워 공명기"];
-const desc=["기본 생산량 +1/s","루프 리셋 시 #1 유지 · 포인트 생산 ×1.2","자동 루프 리셋 간격 감소","루프 획득량 +1","메가루프 시 #1·#2 유지 · 루프 획득 ×1.2","포인트 10배 구간마다 루프 획득 ×2","구매마다 포인트 보존율 +20% (최대 100%) · 가격 매번 ×2","슈퍼루프 시 #5 유지","메가루프 획득량 +×0.25 · 가격 매번 ×1.5","슈퍼루프 시 #1~#5 유지 + 자동 메가루프 해금 (자동 루프 간격과 동일)","포인트 생산량 ×(SUPER POWER ^ 0.2)"];
+const names=["코어 생성기","위상 고정 장치","자동 루프 순환기","루프 수확 증폭기","초월 위상 동기화","초월 포인트 증폭기","위상 잔류 보존기","초월 계승 각인","메가루프 획득 증폭기","초월 영구 보존기","초월 파워 공명기","울트라 코어 각인","초월 위상 영속화","울트라 크로노 공명기","초월 메가 증폭기"];
+const desc=["기본 생산량 +1/s","루프 리셋 시 #1 유지 · 포인트 생산 ×1.2","자동 루프 리셋 간격 감소","루프 획득량 +1","메가루프 시 #1·#2 유지 · 루프 획득 ×1.2","포인트 10배 구간마다 루프 획득 ×2","구매마다 포인트 보존율 +20% (최대 100%) · 가격 매번 ×2","슈퍼루프 시 #5 유지","메가루프 획득량 +×0.25 · 가격 매번 ×1.5","슈퍼루프 시 #1~#5 유지 + 자동 메가루프 해금 (자동 루프 간격과 동일)","포인트 생산량 ×(SUPER POWER ^ 0.2)","울트라루프 및 모든 하위 리셋에서 업글 #1 영구 유지","100 루프 이상에서 보유 루프가 ×100 될 때마다 메가루프 획득 ×2 + 울트라루프 및 모든 하위 리셋에서 업글 #2 영구 유지","포인트 생산량 +×log_(1 + 9 / 1.1^구매수)(1 + tick/10) · 구매당 틱스피드 ×1.1 · 가격 매번 ×1.2","1,000 메가루프 이상에서 보유 메가루프가 ×1,000 될 때마다 슈퍼루프 획득 ×2"];
+const milestones=[
+ {req:1,title:"울트라 마일스톤 1 (ULTRA 1)",detail:"틱을 생산하기 시작 (+1/s 베이스로 틱 생성)"},
+ {req:2,title:"울트라 마일스톤 2 (ULTRA 2)",detail:"업글 #2 ~ #3을 울트라루프 및 그 이하 모든 리셋에서 유지"},
+ {req:3,title:"울트라 마일스톤 3 (ULTRA 3)",detail:"틱스피드 ×2 · 업글 #4 ~ #5도 울트라루프 및 그 이하 모든 리셋에서 유지"},
+ {req:5,title:"울트라 마일스톤 5 (ULTRA 5)",detail:"업글 #5까지 울트라루프 및 그 이하 리셋에서 유지 · 슈퍼루프 획득량 ×1.5"},
+ {req:7,title:"울트라 마일스톤 7 (ULTRA 7)",detail:"업글 #6 ~ #7도 리셋 시 유지 · 슈퍼루프 획득량 ×1.5"},
+ {req:10,title:"울트라 마일스톤 10 (ULTRA 10)",detail:"업글 #11까지 리셋 시 유지 · 틱스피드 ×2"},
+ {req:15,title:"울트라 마일스톤 15 (ULTRA 15)",detail:"울트라 탭 업그레이드 #15 해금"}
+];
 
-function cost(i){return [0,10,10*2**g.u[2],2,3,1,2*2**g.u[6],5,5*1.5**g.u[8],1000,10000][i]}
-function currency(i){return i<=2?"LP":i<=4?"MEGA":"PWR"}
-function currencyClass(i){return i<=2?"c-loop":i<=4?"c-mega":"c-super"}
+function cost(i){return [0,10,10*2**g.u[2],2,3,1,2*2**g.u[6],5,5*1.5**g.u[8],1000,10000,25,100,200*1.2**g.u[13],2500][i]}
+function currency(i){return i<=2?"LP":i<=4?"MEGA":i<=10?"PWR":"TICK"}
+function currencyClass(i){return i<=2?"c-loop":i<=4?"c-mega":i<=10?"c-super":"c-ultra"}
 function hasUltraTab(){return g.ultraDone||g.x>=1}
-function tickSpeed(){return hasUltraTab()?1:0}
+function hasUltraMs(n){return g.x>=n}
+function tickSpeed(){return hasUltraMs(1)?(1.1**g.u[13])*(hasUltraMs(3)?2:1)*(hasUltraMs(10)?2:1):0}
+function upg15Steps(){return g.m>=1000?Math.floor(Math.log10(g.m/1000)/3+1e-12)+1:0}
+function upg15SuperMult(){return g.u[14]&&upg15Steps()>0?2**upg15Steps():1}
+function superGainMult(){return (hasUltraMs(5)?1.5:1)*(hasUltraMs(7)?1.5:1)*upg15SuperMult()}
 function ultraPtMult(){return 1+g.x}
 function ultraLpMult(){return 1+g.x}
 function ultraMegaMult(){return 1+g.x}
 function ultraPwrMult(){return 1+0.25*g.x}
-function loopPreserveRate(){return Math.min(1,0.03*g.x)}
-function megaPreserveRate(){return Math.min(1,0.01*g.x)}
+function loopPreserveRate(){return Math.min(1,0.10*g.x)}
+function megaPreserveRate(){return Math.min(1,0.04*g.x)}
 function upg11Mult(){return g.u[10]?Math.max(1,g.w**0.2):1}
-function megaGainMult(){return (1+0.25*g.u[8])*ultraMegaMult()}
+function upg13Steps(){return g.l>=100?Math.floor(Math.log10(g.l/100)/2+1e-12)+1:0}
+function upg13MegaMult(){return g.u[12]&&upg13Steps()>0?2**upg13Steps():1}
+function upg14LogBase(){return 1+9/(1.1**g.u[13])}
+function upg14PtBonus(){return g.u[13]>0?Math.log(1+g.t/10)/Math.log(upg14LogBase()):0}
+function megaGainMult(){return (1+0.25*g.u[8])*ultraMegaMult()*upg13MegaMult()}
 function megaMult(){return 1+3*g.m}
-function pps(){return (g.u[0]?1:0)*(1+g.l)*megaMult()*(1+g.s)*(g.u[1]?1.2:1)*upg11Mult()*ultraPtMult()}
+function pps(){return (g.u[0]?1:0)*(1+g.l)*megaMult()*(1+g.s)*(g.u[1]?1.2:1)*upg11Mult()*(ultraPtMult()+upg14PtBonus())}
 function steps(){return g.p>=50?Math.floor(Math.log10(g.p/50))+1:0}
 function loopGain(){return (1+g.u[3])*(g.u[4]?1.2:1)*(1+0.5*g.s)*(g.u[5]&&steps()>0?2**steps():1)*ultraLpMult()}
 function powerGain(){return (g.p>=1e8?Math.sqrt(g.p/1e8):0)*ultraPwrMult()}
-function unlocked(i){if(i<=1)return true;if(i<=4)return g.m>=1;if(i===5)return true;if(i===6)return g.u[5]>=1;if(i===7)return g.u[6]>=1;if(i===8)return g.u[7]>=1;if(i===9)return g.u[8]>=1;return g.u[9]>=1}
-function affordable(i){if(i===0)return true;const c=cost(i);if(i<=2)return g.l>=c;if(i<=4)return g.m>=c;return g.w>=c}
+function unlocked(i){if(i<=1)return true;if(i<=4)return g.m>=1;if(i===5)return true;if(i===6)return g.u[5]>=1;if(i===7)return g.u[6]>=1;if(i===8)return g.u[7]>=1;if(i===9)return g.u[8]>=1;if(i===10)return g.u[9]>=1;if(i===11)return hasUltraTab();if(i===12)return g.u[11]>=1;if(i===13)return g.u[12]>=1;return hasUltraMs(15)}
+function affordable(i){if(i===0)return true;const c=cost(i);if(i<=2)return g.l>=c;if(i<=4)return g.m>=c;if(i<=10)return g.w>=c;return g.t>=c}
 function canBuy(i){return unlocked(i)&&g.u[i]<max[i]&&affordable(i)}
 
 function buy(i){
  if(!canBuy(i))return;
  const c=cost(i);
- if(i===1||i===2)g.l-=c;else if(i===3||i===4)g.m-=c;else if(i>=5)g.w-=c;
+ if(i===1||i===2)g.l-=c;else if(i===3||i===4)g.m-=c;else if(i<=10)g.w-=c;else g.t-=c;
  g.u[i]++;render();save(false);
  if(i===8)$("log").textContent=`#9 적용: 메가루프 획득량 ×${fmt(megaGainMult())}`;
  if(i===9)$("log").textContent="#10 적용: 슈퍼루프 시 #1~#5 유지 · 자동 메가루프 해금 · #11 해금";
  if(i===10)$("log").textContent=`#11 적용: 포인트 생산 ×${fmt(upg11Mult())}`;
+ if(i===11)$("log").textContent="#12 적용: 울트라루프 및 모든 하위 리셋에서 업글 #1 영구 유지 · #13 해금";
+ if(i===12)$("log").textContent=`#13 적용: 100 루프 ×100 구간마다 메가루프 ×2 (현재 ×${fmt(upg13MegaMult())}) · 업글 #2 영구 유지 · #14 해금`;
+ if(i===13)$("log").textContent=`#14 Lv.${g.u[13]} 적용: 로그 밑 ${fmt(upg14LogBase())} · 포인트 배율 +×${fmt(upg14PtBonus())} · 틱스피드 ${fmt(tickSpeed())} tick/s`;
+ if(i===14)$("log").textContent=`#15 적용: 1,000 메가루프 ×1,000 구간마다 슈퍼루프 ×2 (현재 ×${fmt(upg15SuperMult())})`;
+}
+function affordable(i){if(i===0)return true;const c=cost(i);if(i<=2)return g.l>=c;if(i<=4)return g.m>=c;if(i<=10)return g.w>=c;return g.t>=c}
+function canBuy(i){return unlocked(i)&&g.u[i]<max[i]&&affordable(i)}
+
+function buy(i){
+ if(!canBuy(i))return;
+ const c=cost(i);
+ if(i===1||i===2)g.l-=c;else if(i===3||i===4)g.m-=c;else if(i<=10)g.w-=c;else g.t-=c;
+ g.u[i]++;render();save(false);
+ if(i===8)$("log").textContent=`#9 적용: 메가루프 획득량 ×${fmt(megaGainMult())}`;
+ if(i===9)$("log").textContent="#10 적용: 슈퍼루프 시 #1~#5 유지 · 자동 메가루프 해금 · #11 해금";
+ if(i===10)$("log").textContent=`#11 적용: 포인트 생산 ×${fmt(upg11Mult())}`;
+ if(i===11)$("log").textContent="#12 적용: 울트라루프 및 모든 하위 리셋에서 업글 #1 영구 유지 · #13 해금";
+ if(i===12)$("log").textContent=`#13 적용: 100 루프 ×100 구간마다 메가루프 ×2 (현재 ×${fmt(upg13MegaMult())}) · 업글 #2 영구 유지 · #14 해금`;
+ if(i===13)$("log").textContent=`#14 Lv.${g.u[13]} 적용: 로그 밑 ${fmt(upg14LogBase())} · 포인트 배율 +×${fmt(upg14PtBonus())} · 틱스피드 ${fmt(tickSpeed())} tick/s`;
 }
 
 function setTab(t){tab=t;render()}
@@ -123,7 +160,7 @@ function render(){
  $("dockAutoLoop").disabled=!g.u[2];$("dockAutoLoop").className=g.u[2]?(g.auto?"on":"off"):"";$("dockAutoLoop").textContent="자동루프:"+(g.auto?"ON":"OFF");
  $("dockAutoMega").disabled=!g.u[9];$("dockAutoMega").className=g.u[9]?(g.autoMega?"on":"off"):"";$("dockAutoMega").textContent="자동메가:"+(g.autoMega?"ON":"OFF");
  const preserve=Math.min(100,g.u[6]*20);
- $("gain").textContent=`다음 루프 +${fmt(loopGain())} LP · 다음 메가루프 +${fmt(megaGainMult())} MEGA · 슈퍼 파워 예상 +${fmt(powerGain())} PWR · 포인트 보존 ${preserve}% · 울트라 배율 PT×${fmt(ultraPtMult())} LP×${fmt(ultraLpMult())} MEGA×${fmt(ultraMegaMult())} PWR×${fmt(ultraPwrMult())}`;
+ $("gain").textContent=`다음 루프 +${fmt(loopGain())} LP · 다음 메가루프 +${fmt(megaGainMult())} MEGA · 다음 슈퍼루프 +${fmt(superGainMult())} SUPER · 슈퍼 파워 예상 +${fmt(powerGain())} PWR · 포인트 보존 ${preserve}% · 울트라 배율 PT×${fmt(ultraPtMult())} LP×${fmt(ultraLpMult())} MEGA×${fmt(ultraMegaMult())} PWR×${fmt(ultraPwrMult())}`;
  $("autoBtn").textContent="AUTO LOOP: "+(g.auto?"ON":"OFF");
  $("autoMegaBtn").style.display=g.u[9]?"inline-block":"none";
  $("autoMegaBtn").textContent="AUTO MEGA: "+(g.autoMega?"ON":"OFF");
@@ -137,19 +174,34 @@ function render(){
   const s2=document.createElement("div");s2.className="stat";s2.innerHTML=`<small class="c-ultra">TICKSPEED</small><b class="c-ultra">+${fmt(tickSpeed())} tick/s</b>`;
   statsBox.append(s1,s2);
   const info=document.createElement("p");info.className="muted";info.style.marginBottom="0";
-  info.textContent="첫 울트라루프 달성으로 틱스피드(+1 tick/s)가 해금되었습니다. 틱은 다른 수치를 부스트하지 않는 독립적인 별도 화폐입니다.";
+  info.textContent=hasUltraMs(1)?"울트라 마일스톤 1 활성: 1/s 베이스로 틱이 생산됩니다. 틱으로 울트라 업그레이드(#12~#14)를 구매할 수 있습니다.":"울트라루프 1개 이상 보유 시 울트라 마일스톤 1이 해금되어 틱 생산이 시작됩니다.";
   panel.append(title,statsBox,info);
   $("upgrades").append(panel);
-  return;
+
+  const msPanel=document.createElement("div");msPanel.className="panel";
+  const msTitle=document.createElement("b");msTitle.className="c-ultra";msTitle.textContent="ULTRA MILESTONES";
+  const msGrid=document.createElement("div");msGrid.className="ms-grid";
+  milestones.forEach(m=>{
+   const active=hasUltraMs(m.req);
+   const item=document.createElement("div");item.className="ms-item"+(active?" done":"");
+   const left=document.createElement("div");
+   const b=document.createElement("b");b.className=active?"c-ultra":"";b.textContent=m.title;
+   const sm=document.createElement("small");sm.textContent=m.detail;
+   left.append(b,sm);
+   const badge=document.createElement("span");badge.className="ms-badge";badge.textContent=active?"달성됨":`ULTRA ${m.req} 필요`;
+   item.append(left,badge);msGrid.append(item);
+  });
+  msPanel.append(msTitle,msGrid);
+  $("upgrades").append(msPanel);
  }
- (tab==="MAIN"?[0,1,2,3,4]:[5,6,7,8,9,10]).forEach(i=>{
+ (tab==="MAIN"?[0,1,2,3,4]:tab==="SUPER"?[5,6,7,8,9,10]:[11,12,13,14]).forEach(i=>{
   const lv=g.u[i],c=cost(i),ok=unlocked(i),can=canBuy(i);
-  const extra=i===5?`현재 단계 ${steps()} · 루프 획득 배율 ×${fmt(2**steps())}`:i===6?`현재 포인트 보존율 ${Math.min(100,g.u[6]*20)}%`:i===8?`메가루프 획득량 배율 ×${fmt(megaGainMult())}`:i===10?`현재 #11 배율 ×${fmt(upg11Mult())}`:"";
+  const extra=i===5?`현재 단계 ${steps()} · 루프 획득 배율 ×${fmt(2**steps())}`:i===6?`현재 포인트 보존율 ${Math.min(100,g.u[6]*20)}%`:i===8?`메가루프 획득량 배율 ×${fmt(megaGainMult())}`:i===10?`현재 #11 배율 ×${fmt(upg11Mult())}`:i===12?`현재 루프 구간 ${upg13Steps()}단계 (100 → 10K → 1M) · 메가루프 획득 ×${fmt(upg13MegaMult())}`:i===13?`현재 밑 ${fmt(upg14LogBase())} · 포인트 추가 배율 +×${fmt(upg14PtBonus())} · 틱스피드 ×${fmt(1.1**g.u[13])}`:i===14?`현재 메가루프 구간 ${upg15Steps()}단계 (1K → 1M → 1B) · 슈퍼루프 획득 ×${fmt(upg15SuperMult())}`:"";
   const d=document.createElement("div");d.className="upgrade";
   const left=document.createElement("div"),name=document.createElement("b"),p=document.createElement("p"),q=document.createElement("p");
   const right=document.createElement("div"),price=document.createElement("b"),btn=document.createElement("button");
   name.textContent=`#${i+1} ${names[i]} (${lv}/${max[i]})`;
-  if(i>=1&&i<=2)name.className="c-loop";else if(i>=3&&i<=4)name.className="c-mega";else if(i>=5)name.className="c-super";
+  if(i>=1&&i<=2)name.className="c-loop";else if(i>=3&&i<=4)name.className="c-mega";else if(i>=5&&i<=10)name.className="c-super";else if(i>=11)name.className="c-ultra";
   p.textContent=desc[i];q.textContent=extra;
   price.textContent=i===0?"FREE":`${fmt(c)} ${currency(i)}`;
   if(i>0)price.className=currencyClass(i);
@@ -164,28 +216,65 @@ function doLoop(){
  const preserve=Math.min(1,g.u[6]*0.2);
  g.l+=loopGain();
  g.p*=preserve;
- if(!g.u[1])g.u[0]=0;
+ if(!g.u[1]&&!g.u[11])g.u[0]=0;
  render();save(false);
 }
 
-function doMega(){if(g.l<50)return;g.m+=megaGainMult();g.p=0;g.l*=loopPreserveRate();if(!g.u[4]){g.u[0]=0;g.u[1]=0}render();save(false)}
-function doSuper(){if(g.m<100||g.p<1e8)return;const gain=powerGain();g.s++;g.w+=gain;g.p=0;g.l*=loopPreserveRate();g.m*=megaPreserveRate();if(!g.u[9]){g.u[0]=g.u[1]=g.u[2]=g.u[3]=0;if(!g.u[7])g.u[4]=0}render();save(false)}
+function doMega(){
+ if(g.l<50)return;
+ g.m+=megaGainMult();
+ const keep=megaPreserveRate();
+ g.p*=keep;g.l*=keep;
+ if(!g.u[4]&&!hasUltraMs(3)){
+  if(!g.u[11])g.u[0]=0;
+  if(!g.u[12]&&!hasUltraMs(2))g.u[1]=0;
+ }
+ render();save(false);
+}
+
+function doSuper(){
+ if(g.m<100||g.p<1e8)return;
+ const gain=powerGain();
+ g.s+=superGainMult();g.w+=gain;
+ g.p=0;g.l*=loopPreserveRate();g.m=0;
+ if(!g.u[9]&&!hasUltraMs(10)){
+  if(!g.u[11]&&!hasUltraMs(5))g.u[0]=0;
+  if(!g.u[12]&&!hasUltraMs(2)&&!hasUltraMs(5))g.u[1]=0;
+  if(!hasUltraMs(2)&&!hasUltraMs(5))g.u[2]=0;
+  if(!hasUltraMs(3)&&!hasUltraMs(5)){
+   g.u[3]=0;
+   if(!g.u[7])g.u[4]=0;
+  }
+ }
+ render();save(false);
+}
+
 function doUltra(){
  if(g.s<25||g.w<10000)return;
  const firstUltra=!hasUltraTab();
+ const prevU=g.u.slice();
+ const prevAuto=g.auto,prevAutoMega=g.autoMega;
  g.x++;
  g.ultraDone=true;
  g.p=g.l=g.m=g.s=g.w=0;
- g.u=Array(11).fill(0);
- g.auto=false;g.autoMega=false;
+ g.u=Array(15).fill(0);
+ if(prevU[11]||hasUltraMs(5))g.u[0]=1;
+ if(prevU[12]||hasUltraMs(2)||hasUltraMs(5))g.u[1]=prevU[1];
+ if(hasUltraMs(2)||hasUltraMs(5))g.u[2]=prevU[2];
+ if(hasUltraMs(3)||hasUltraMs(5)){g.u[3]=prevU[3];g.u[4]=prevU[4];}
+ if(hasUltraMs(7)){g.u[5]=prevU[5];g.u[6]=prevU[6];}
+ if(hasUltraMs(10)){g.u[7]=prevU[7];g.u[8]=prevU[8];g.u[9]=prevU[9];g.u[10]=prevU[10];}
+ g.u[11]=prevU[11];g.u[12]=prevU[12];g.u[13]=prevU[13];g.u[14]=prevU[14];
+ g.auto=g.u[2]?prevAuto:false;
+ g.autoMega=g.u[9]?prevAutoMega:false;
  autoClock=0;autoMegaClock=0;
  tab=firstUltra?"ULTRA":"MAIN";
  render();save(false);
- $("log").textContent=`ULTRA LOOP #${g.x} 완료! ${firstUltra?"ULTRA 탭 및 틱스피드(+1 tick/s) 해금! · ":""}루프 보존 ${Math.round(loopPreserveRate()*100)}% · 메가루프 보존 ${Math.round(megaPreserveRate()*100)}%`;
+ $("log").textContent=`ULTRA LOOP #${g.x} 완료! ${firstUltra?"ULTRA 탭 및 울트라 마일스톤 1(+1 tick/s) 해금! · ":""}루프 보존 ${Math.round(loopPreserveRate()*100)}% · 메가루프 보존 ${Math.round(megaPreserveRate()*100)}%`;
 }
 function toggleAuto(){if(!g.u[2])return;g.auto=!g.auto;render();save(false)}
 function toggleAutoMega(){if(!g.u[9])return;g.autoMega=!g.autoMega;render();save(false)}
-function cheatAdd(key){const n=Number($("cheatAmount").value);if(!Number.isFinite(n)||n<=0){$("log").textContent="0보다 큰 숫자를 입력해.";return}g[key]+=n;render();save(false);$("log").textContent=`${key.toUpperCase()} +${fmt(n)} 지급 완료`}
+function cheatAdd(key){const n=Number($("cheatAmount").value);if(!Number.isFinite(n)||n<=0){$("log").textContent="0보다 큰 숫자를 입력해.";return}g[key]+=n;if(key==="x"&&g.x>=1)g.ultraDone=true;render();save(false);$("log").textContent=`${key.toUpperCase()} +${fmt(n)} 지급 완료`}
 function cheatMax(){g.u=max.slice();render();save(false);$("log").textContent="모든 업그레이드 최대 레벨 적용"}
 function onSaveClick(){
  save();
