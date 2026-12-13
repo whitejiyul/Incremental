@@ -78,9 +78,9 @@ g.challenge2Active=!!g.challenge2Active;
 if(g.challenge1Cleared)g.challengeActive=false;
 let tab="MAIN",last=Date.now(),autoClock=0,autoMegaClock=0,autoSuperClock=0,secretStep=0;
 const $=id=>document.getElementById(id);
-const fmt=n=>{if(!Number.isFinite(n))return "∞";n=Math.max(0,n);if(n<1e3)return n.toLocaleString("en-US",{maximumFractionDigits:2});if(n>=1e36)return n.toExponential(2);const units=["","k","M","B","T","Qa","Qt","Sx","Sp","Oc","No","De"];const tier=Math.floor(Math.log10(n)/3);const scaled=n/(1000**tier);return scaled.toFixed(scaled>=100?0:scaled>=10?1:2).replace(/\\.?0+$/,"")+units[tier]};
+const fmt=n=>{if(!Number.isFinite(n))return "∞";n=Math.max(0,n);if(n<1e3)return n.toLocaleString("en-US",{maximumFractionDigits:2});if(n>=1e36)return n.toExponential(2);const units=["","k","M","B","T","Qa","Qt","Sx","Sp","Oc","No","De"];const tier=Math.floor(Math.log10(n)/3);const scaled=n/(1000**tier);return scaled.toFixed(scaled>=100?0:scaled>=10?1:2).replace(/\.?0+$/,"")+units[tier]};
 const names=["코어 생성기","위상 고정 장치","자동 루프 순환기","루프 수확 증폭기","초월 위상 동기화","초월 포인트 증폭기","위상 잔류 보존기","초월 계승 각인","메가루프 획득 증폭기","초월 영구 보존기","초월 파워 공명기","울트라 코어 각인","초월 위상 영속화","울트라 크로노 공명기","초월 메가 증폭기","패시브 공명기"];
-const desc=["기본 생산량 +1/s","루프 리셋 시 #1 유지 · 포인트 생산 ×1.2","자동 루프 리셋 간격 감소","루프 획득량 +1","메가루프 시 #1·#2 유지 · 루프 획득 ×1.2","포인트 10배 구간마다 루프 획득 ×2","구매마다 포인트 보존율 +20% (최대 100%) · 가격 매번 ×2","슈퍼루프 시 #5 유지","메가루프 획득량 +×0.25 · 가격 매번 ×1.5","슈퍼루프 시 #1~#5 유지 + 자동 메가루프 해금 (자동 루프 간격과 동일)","포인트 생산량 ×(SUPER POWER ^ 0.2)","울트라루프 및 모든 하위 리셋에서 업글 #1 영구 유지","100 루프 이상에서 보유 루프가 ×100 될 때마다 메가루프 획득 ×2 + 울트라루프 및 모든 하위 리셋에서 업글 #2 영구 유지","포인트 생산량 +×log_(1 + 9 / 1.1^구매수)(1 + tick/10) · 구매당 틱스피드 ×1.1 · 가격 매번 ×1.2","1,000 메가루프 이상에서 보유 메가루프가 ×1,000 될 때마다 슈퍼루프 획득 ×2","POWER · LOOP · MEGA LOOP 패시브율 각각 +1% · 챌린지 탭 해금"];
+const desc=["기본 생산량 +1/s","루프 리셋 시 #1 유지 · 포인트 생산 ×1.2","자동 루프 리셋 간격 감소","루프 획득량 +1","메가루프 시 #1·#2 유지 · 루프 획득 ×1.2","포인트 10배 구간마다 루프 획득 ×2","구매마다 포인트 보존율 +20% (최대 100%) · 가격 매번 ×2","슈퍼루프 시 #5 유지","메가루프 획득량 +×0.25 · 가격 매번 ×1.5","슈퍼루프 시 #1~#5 유지 + 자동 메가루프 해금 (자동 루프 간격과 동일)","포인트 생산량 ×(SUPER POWER ^ 0.2)","울트라루프 및 모든 하위 리셋에서 업글 #1 영구 유지","100 루프 이상에서 보유 루프가 ×100 될 때마다 메가루프 획득 ×2 + 울트라루프 및 모든 하위 리셋에서 업글 #2 영구 유지","포인트 생산량 +×log_(1 + 9 / 1.1^구매수)(1 + tick/10) · 구매당 틱스피드 ×1.1 · 가격 매번 ×1.2","1,000 메가루프 이상에서 보유 메가루프가 ×1,000 될 때마다 슈퍼루프 획득 ×2","1e33 PT 소모 · POWER · LOOP · MEGA LOOP 패시브율 각각 +1% · 챌린지 탭 해금"];
 const milestones=[
  {req:1,title:"울트라 마일스톤 1 (ULTRA 1)",detail:"틱을 생산하기 시작 (+1/s 베이스로 틱 생성)"},
  {req:2,title:"울트라 마일스톤 2 (ULTRA 2)",detail:"업글 #2 ~ #3을 울트라루프 및 그 이하 모든 리셋에서 유지"},
@@ -98,7 +98,7 @@ const milestones=[
 
 function cost(i){return [0,10,10*2**g.u[2],2,3,1,2*2**g.u[6],5,5*1.5**g.u[8],1000,10000,25,100,200*1.2**g.u[13],2500,1e33][i]}
 function currency(i){return i<=2?"LP":i<=4?"MEGA":i<=10?"PWR":i===15?"PT":"TICK"}
-function currencyClass(i){return i<=2?"c-loop":i<=4?"c-mega":i<=10?"c-super":"c-ultra"}
+function currencyClass(i){return i<=2?"c-loop":i<=4?"c-mega":i<=10?"c-super":i===15?"":"c-ultra"}
 function hasUltraTab(){return g.ultraDone||g.x>=1}
 function hasUltraMs(n){return g.x>=n}
 function tickSpeed(){return hasUltraMs(1)?(1.1**g.u[13])*(hasUltraMs(3)?2:1)*(hasUltraMs(10)?2:1):0}
@@ -122,16 +122,25 @@ function upg14PtBonus(){return g.u[13]>0?Math.log(1+g.t/10)/Math.log(upg14LogBas
 function megaGainMult(){return (1+0.25*g.u[8])*ultraMegaMult()*upg13MegaMult()}
 function megaMult(){return 1+3*g.m}
 function softcapStartPoint(){return g.challengeActive?1/(100**g.challenge1Wins):1e33}
+function challenge1UltraPenalty(){return g.challengeActive?Math.pow(1+g.x,0.2):1}
 function challenge2PointExponent(){return Math.max(-0.04,0.5-0.06*g.challenge2Wins)}
 function pointSoftcapMult(){const start=softcapStartPoint();return g.p>=start?2**Math.log2(1+g.p/start):1}
 function pps(){
  const loopPointBoost=g.challenge2Active?Math.pow(Math.max(1,1+g.l),challenge2PointExponent()):1;
  const raw=(g.u[0]?1:0)*(1+g.l)*megaMult()*(1+g.s)*(g.u[1]?1.2:1)*upg11Mult()*(ultraPtMult()+upg14PtBonus())*loopPointBoost;
- return raw/pointSoftcapMult();
+ return raw/(pointSoftcapMult()*challenge1UltraPenalty());
 }
 function steps(){return g.p>=50?Math.floor(Math.log10(g.p/50))+1:0}
 function loopGain(){return (1+g.u[3])*(g.u[4]?1.2:1)*(1+0.5*g.s)*(g.u[5]&&steps()>0?2**steps():1)*ultraLpMult()*(g.challenge2Active?1.1**g.challenge2Wins:1)}
 function powerGain(){return (g.p>=1e8?Math.sqrt(g.p/1e8):0)*ultraPwrMult()}
+function syncAutoFlags(){
+ let changed=false;
+ if(g.auto&&!g.u[2]){g.auto=false;autoClock=0;changed=true;}
+ if(g.autoMega&&!g.u[9]){g.autoMega=false;autoMegaClock=0;changed=true;}
+ if(g.autoSuper&&!hasUltraMs(35)){g.autoSuper=false;autoSuperClock=0;changed=true;}
+ if(g.autoUltra&&!hasUltraMs(100)){g.autoUltra=false;changed=true;}
+ return changed;
+}
 function unlocked(i){
  if(i<=1)return true;
  if(i<=4)return g.m>=1;
@@ -151,6 +160,7 @@ function unlocked(i){
 function affordable(i){
  if(i===0)return true;
  const c=cost(i);
+ if(i===15)return g.p>=c;
  if(i<=2)return g.l>=c;
  if(i<=4)return g.m>=c;
  if(i<=10)return g.w>=c;
@@ -160,7 +170,8 @@ function canBuy(i){return Number.isFinite(cost(i))&&unlocked(i)&&g.u[i]<max[i]&&
 function buy(i){
  if(!Number.isInteger(i)||i<0||i>=max.length||!canBuy(i))return;
  const c=cost(i);
- if(i===1||i===2)g.l-=c;
+ if(i===15)g.p-=c;
+ else if(i===1||i===2)g.l-=c;
  else if(i===3||i===4)g.m-=c;
  else if(i<=10)g.w-=c;
  else g.t-=c;
@@ -171,14 +182,15 @@ function buy(i){
  if(i===10)$("log").textContent=`#11 적용: 포인트 생산 ×${fmt(upg11Mult())}`;
  if(i===11)$("log").textContent="#12 적용: 울트라루프 및 모든 하위 리셋에서 업글 #1 영구 유지 · #13 해금";
  if(i===12)$("log").textContent=`#13 적용: 100 루프 ×100 구간마다 메가루프 ×2 (현재 ×${fmt(upg13MegaMult())}) · 업글 #2 영구 유지 · #14 해금`;
- if(i===13)$("log").textContent=`#14 Lv.${g.u[13]} 적용: 로그 밑 ${fmt(upg14LogBase())} · 포인트 배율 +×${fmt(upg14PtBonus())} · 틱스피드 ${fmt(tickSpeed())} tick/s`;
+ if(i===13)$("log").textContent=`#14 Lv.${g.u[13]} 적용: 로그 밑 ${fmt(upg14LogBase())} · 포인트 추가 배율 +×${fmt(upg14PtBonus())} · 틱스피드 ${fmt(tickSpeed())} tick/s`;
  if(i===14)$("log").textContent=`#15 적용: 1,000 메가루프 ×1,000 구간마다 슈퍼루프 ×2 (현재 ×${fmt(upg15SuperMult())})`;
- if(i===15)$("log").textContent="#16 적용: POWER · LOOP · MEGA LOOP 패시브율 각각 +1% · 챌린지 탭 해금";
+ if(i===15)$("log").textContent="#16 적용: PT 소모 완료 · POWER · LOOP · MEGA LOOP 패시브율 각각 +1% · 챌린지 탭 해금";
 }
 
-function setTab(t){if(t==="CHALLENGE"&&!(g.u[15]||g.challenge1Wins>0||g.challenge2Unlocked))return;tab=t;render()}
+function setTab(t){if(t==="CHALLENGE"&&!g.u[15])return;tab=t;render()}
 
 function render(){
+ syncAutoFlags();
  $("points").textContent=fmt(g.p);const softcapActive=g.p>=softcapStartPoint();$("points").classList.toggle("point-softcap-active",softcapActive);$("points").style.color=softcapActive?"#ff3b3b":"";$("pointSoftcapDisplay").textContent=softcapActive?"/"+fmt(pointSoftcapMult()):"";$("pointSoftcapDisplay").style.display=softcapActive?"block":"none";$("pps").textContent=fmt(pps());$("loops").textContent=fmt(g.l);$("mega").textContent=fmt(g.m);$("super").textContent=fmt(g.s);$("power").textContent=fmt(g.w);
  $("ultra").textContent=fmt(g.x);
  $("preserveStat").textContent=`${Math.round(loopPreserveRate()*100)}% / ${Math.round(megaPreserveRate()*100)}%`;
@@ -208,32 +220,38 @@ function render(){
  $("autoUltraBtn").textContent="AUTO ULTRA: "+(g.autoUltra?"ON":"OFF");
  $("dockAutoUltra").disabled=!hasUltraMs(100);$("dockAutoUltra").className=hasUltraMs(100)?(g.autoUltra?"on":"off"):"";$("dockAutoUltra").textContent="자동울트라:"+(g.autoUltra?"ON":"OFF");
  const preserve=Math.min(100,g.u[6]*20);
- $("gain").textContent=`다음 루프 +${fmt(loopGain())} LP · 다음 메가루프 +${fmt(megaGainMult())} MEGA · 다음 슈퍼루프 +${fmt(superGainMult())} SUPER · 슈퍼 파워 예상 +${fmt(powerGain())} PWR · 포인트 소프트캡 시작 ${fmt(softcapStartPoint())} · ÷${fmt(pointSoftcapMult())} · 포인트 보존 ${preserve}% · 슈퍼루프 보존 ${Math.round(superPreserveRate()*100)}% · 패시브 ${(passiveRate()*100).toFixed(0)}% · 울트라 배율 PT×${fmt(ultraPtMult())} LP×${fmt(ultraLpMult())} MEGA×${fmt(ultraMegaMult())} PWR×${fmt(ultraPwrMult())}`;
+ $("gain").textContent=`다음 루프 +${fmt(loopGain())} LP · 다음 메가루프 +${fmt(megaGainMult())} MEGA · 다음 슈퍼루프 +${fmt(superGainMult())} SUPER · 슈퍼 파워 예상 +${fmt(powerGain())} PWR · 포인트 소프트캡 시작 ${fmt(softcapStartPoint())} · ÷${fmt(pointSoftcapMult())}${g.challengeActive?` · 챌린지1 울트라 패널티 ÷${fmt(challenge1UltraPenalty())}`:""} · 포인트 보존 ${preserve}% · 슈퍼루프 보존 ${Math.round(superPreserveRate()*100)}% · 패시브 ${(passiveRate()*100).toFixed(0)}% · 울트라 배율 PT×${fmt(ultraPtMult())} LP×${fmt(ultraLpMult())} MEGA×${fmt(ultraMegaMult())} PWR×${fmt(ultraPwrMult())}`;
  $("autoBtn").textContent="AUTO LOOP: "+(g.auto?"ON":"OFF");
  $("autoMegaBtn").style.display=g.u[9]?"inline-block":"none";
  $("autoMegaBtn").textContent="AUTO MEGA: "+(g.autoMega?"ON":"OFF");
  $("cooldown").textContent=g.u[2]?`간격 ${fmt(1/1.5**(g.u[2]-1))}초`:"업글 #3 필요";
  $("upgrades").innerHTML="";
  if(tab==="CHALLENGE"){
-  const panel=document.createElement("div");panel.className="panel";
-  const title=document.createElement("b");title.className="c-ultra";title.textContent="CHALLENGE 1 · POINT COLLAPSE";
-  const info=document.createElement("p");info.className="muted";
-  info.textContent="입장하면 울트라루프가 즉시 실행되고, 포인트 소프트캡 시작점이 1 point로 변경됩니다. 챌린지 상태에서 울트라루프를 한 번 더 실행하면 클리어됩니다.";
-  const status=document.createElement("p");status.className="stat";
-  const action=document.createElement("button");
-  if(g.challenge1Cleared){
-   status.textContent="CLEAR! · 슈퍼루프 획득량 ×1.2 영구 적용";
-   action.textContent="CLEAR";action.disabled=true;
-  }else if(g.challengeActive){
-   status.textContent="도전 진행 중 · 소프트캡 시작점 1 point · 다음 울트라루프로 클리어";
-   action.textContent="울트라루프 조건 확인";action.disabled=true;
-  }else{
-   status.textContent="미도전 · 입장 시 SUPER LOOP 25 + SUPER POWER 10,000 필요";
-   action.textContent="챌린지 1 입장";
-   action.disabled=!(g.s>=25&&g.w>=10000);
-   action.onclick=enterChallenge1;
-  }
-  panel.append(title,info,status,action);$("upgrades").append(panel);
+  const makeChallengeCard=(type,titleText,description,winCount,maxWins,active,unlocked,canEnter,onEnter)=>{
+   const panel=document.createElement("div");panel.className="panel";
+   const title=document.createElement("b");title.className="c-ultra";title.textContent=titleText;
+   const info=document.createElement("p");info.className="muted";info.textContent=description;
+   const status=document.createElement("p");status.className="stat";
+   status.textContent=`승리 횟수: ${winCount}/${maxWins}`+(active?" · 진행 중":(!unlocked?" · 잠김":""));
+   const action=document.createElement("button");
+   if(active){
+    action.textContent="도전 진행 중 · 다음 울트라루프로 승리";action.disabled=true;
+   }else if(winCount>=maxWins){
+    action.textContent="최대 승리 횟수 달성";action.disabled=true;
+   }else if(!unlocked){
+    action.textContent="챌린지 1을 먼저 1회 클리어";action.disabled=true;
+   }else{
+    action.textContent=winCount>0?"다시 도전하기":`챌린지 ${type} 입장`;
+    action.disabled=!canEnter;action.onclick=onEnter;
+   }
+   panel.append(title,info,status,action);$("upgrades").append(panel);
+  };
+  makeChallengeCard(1,"CHALLENGE 1 · POINT COLLAPSE",
+   `입장하면 울트라루프가 실행되고, 포인트 소프트캡 시작점이 1/(100^승리 횟수) point가 되며 포인트 생산량이 (울트라루프 효과 ^ 0.2)만큼 감소합니다 (현재 ÷${fmt(Math.pow(1+g.x,0.2))}). 진행 중 울트라루프를 다시 실행하면 승리합니다.`,
+   g.challenge1Wins,10,g.challengeActive,true,g.s>=25&&g.w>=10000,enterChallenge1);
+  makeChallengeCard(2,"CHALLENGE 2 · LOOP POWER",
+   `루프 포인트 부스트 지수: ${challenge2PointExponent().toFixed(2)} · 루프 획득량 추가 배율: ×${fmt(1.1**g.challenge2Wins)}. 입장 후 울트라루프를 다시 실행하면 승리합니다.`,
+   g.challenge2Wins,10,g.challenge2Active,g.challenge2Unlocked,g.s>=25&&g.w>=10000,enterChallenge2);
  }else if(tab==="ULTRA"){
   const panel=document.createElement("div");panel.className="panel";
   const title=document.createElement("b");title.className="c-ultra";title.textContent="ULTRA TICKS & TICKSPEED";
@@ -276,21 +294,19 @@ function render(){
   price.textContent=i===0?"FREE":`${fmt(c)} ${currency(i)}`;
   if(i>0)price.className=currencyClass(i);
   btn.textContent=lv>=max[i]?"MAX":!ok?"LOCKED":"BUY";btn.disabled=!can;
-  // The game redraws the upgrade list every 100ms; use pointerdown so a redraw
-  // between mouse-down and mouse-up cannot cancel the purchase.
   btn.onpointerdown=e=>{if(!btn.disabled){e.preventDefault();buy(i)}};
   btn.onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&!btn.disabled){e.preventDefault();buy(i)}};
   left.append(name,p,q);right.className="right";right.append(price,btn);d.append(left,right);$("upgrades").append(d);
  });
 }
 
-// 루프 리셋: preserve(보존율)만큼 포인트를 남기도록 수정 (5개 구매 시 100% 보존)
 function doLoop(){
  if(g.p<25)return;
  const preserve=Math.min(1,g.u[6]*0.2);
  g.l+=loopGain();
  g.p*=preserve;
  if(!g.u[1]&&!g.u[11])g.u[0]=0;
+ syncAutoFlags();
  render();save(false);
 }
 
@@ -303,6 +319,7 @@ function doMega(){
   if(!g.u[11])g.u[0]=0;
   if(!g.u[12]&&!hasUltraMs(2))g.u[1]=0;
  }
+ syncAutoFlags();
  render();save(false);
 }
 
@@ -320,18 +337,24 @@ function doSuper(){
    if(!g.u[7])g.u[4]=0;
   }
  }
+ syncAutoFlags();
  render();save(false);
 }
 
 function doUltra(){
  if(g.s<25||g.w<10000)return;
  const firstUltra=!hasUltraTab();
- const clearingChallenge=!!g.challengeActive;
+ const clearingChallenge=!!(g.challengeActive||g.challenge2Active);
+ const clearingChallengeType=g.challenge2Active?2:(g.challengeActive?1:0);
  const prevU=g.u.slice();
  const prevAuto=g.auto,prevAutoMega=g.autoMega,prevAutoSuper=g.autoSuper,prevAutoUltra=g.autoUltra;
  g.x++;
  g.ultraDone=true;
- if(clearingChallenge){g.challengeActive=false;g.challenge1Cleared=true;}
+ if(clearingChallenge){
+  g.challengeActive=false;g.challenge2Active=false;
+  if(clearingChallengeType===1){g.challenge1Wins=Math.min(10,g.challenge1Wins+1);g.challenge1Cleared=true;if(g.challenge1Wins>=1)g.challenge2Unlocked=true;}
+  if(clearingChallengeType===2){g.challenge2Wins=Math.min(10,g.challenge2Wins+1);}
+ }
  g.p=g.l=g.m=g.s=g.w=0;
  g.u=Array(16).fill(0);
  if(prevU[11]||hasUltraMs(5))g.u[0]=1;
@@ -345,14 +368,15 @@ function doUltra(){
  g.autoMega=g.u[9]?prevAutoMega:false;
  g.autoSuper=hasUltraMs(35)?prevAutoSuper:false;
  g.autoUltra=hasUltraMs(100)?prevAutoUltra:false;
+ syncAutoFlags();
  autoClock=0;autoMegaClock=0;autoSuperClock=0;
  tab=clearingChallenge?"CHALLENGE":firstUltra?"ULTRA":"MAIN";
  render();save(false);
- $("log").textContent=clearingChallenge?`챌린지 1 클리어! 슈퍼루프 획득량 ×1.2 영구 획득!`:`ULTRA LOOP #${g.x} 완료! ${firstUltra?"ULTRA 탭 및 울트라 마일스톤 1(+1 tick/s) 해금! · ":""}루프 보존 ${Math.round(loopPreserveRate()*100)}% · 메가루프 보존 ${Math.round(megaPreserveRate()*100)}%`;
+ $("log").textContent=clearingChallenge?(clearingChallengeType===1?`챌린지 1 승리! (${g.challenge1Wins}/10) · 슈퍼루프 획득량 ×1.2 영구 적용`:`챌린지 2 승리! (${g.challenge2Wins}/10)`):`ULTRA LOOP #${g.x} 완료! ${firstUltra?"ULTRA 탭 및 울트라 마일스톤 1(+1 tick/s) 해금! · ":""}루프 보존 ${Math.round(loopPreserveRate()*100)}% · 메가루프 보존 ${Math.round(megaPreserveRate()*100)}%`;
 }
 function enterChallenge(type){
- if(!(g.u[15]||g.challenge1Wins>0||g.challenge2Unlocked)||g.challengeActive||g.challenge2Active)return;
- if(type===2&&!g.challenge2Unlocked)return;
+ if(!g.u[15]||g.challengeActive||g.challenge2Active)return;
+ if(type===2&&!(g.challenge2Unlocked||g.challenge1Wins>0))return;
  if(type===1&&g.challenge1Wins>=10)return;
  if(type===2&&g.challenge2Wins>=10)return;
  if(g.s<25||g.w<10000){$("log").textContent="챌린지 입장에는 SUPER LOOP 25와 SUPER POWER 10,000이 필요해.";return;}
@@ -360,14 +384,16 @@ function enterChallenge(type){
  for(let i=0;i<=10;i++)g.u[i]=0;
  if(type===1){g.challengeActive=true;g.challenge2Active=false;}
  else {g.challenge2Active=true;g.challengeActive=false;}
+ syncAutoFlags();
  tab="CHALLENGE";render();save(false);
  $("log").textContent=`챌린지 ${type} 시작! 업그레이드 #1~#11 없이 시작해. 울트라루프를 다시 실행하면 승리!`;
 }
 function enterChallenge1(){enterChallenge(1)}
-function toggleAuto(){if(!g.u[2])return;g.auto=!g.auto;render();save(false)}
-function toggleAutoMega(){if(!g.u[9])return;g.autoMega=!g.autoMega;render();save(false)}
-function toggleAutoSuper(){if(!hasUltraMs(35))return;g.autoSuper=!g.autoSuper;render();save(false)}
-function toggleAutoUltra(){if(!hasUltraMs(100))return;g.autoUltra=!g.autoUltra;render();save(false)}
+function enterChallenge2(){enterChallenge(2)}
+function toggleAuto(){if(!g.u[2]){syncAutoFlags();render();return;}g.auto=!g.auto;render();save(false)}
+function toggleAutoMega(){if(!g.u[9]){syncAutoFlags();render();return;}g.autoMega=!g.autoMega;render();save(false)}
+function toggleAutoSuper(){if(!hasUltraMs(35)){syncAutoFlags();render();return;}g.autoSuper=!g.autoSuper;render();save(false)}
+function toggleAutoUltra(){if(!hasUltraMs(100)){syncAutoFlags();render();return;}g.autoUltra=!g.autoUltra;render();save(false)}
 function cheatAdd(key){const n=Number($("cheatAmount").value);if(!Number.isFinite(n)||n<=0){$("log").textContent="0보다 큰 숫자를 입력해.";return}g[key]+=n;if(key==="x"&&g.x>=1)g.ultraDone=true;render();save(false);$("log").textContent=`${key.toUpperCase()} +${fmt(n)} 지급 완료`}
 function cheatMax(){g.u=max.slice();render();save(false);$("log").textContent="모든 업그레이드 최대 레벨 적용"}
 function onSaveClick(){
@@ -379,13 +405,14 @@ function onSaveClick(){
   $("log").textContent="비밀 치트 패널 해금!";
  }else secretStep=0;
 }
-function save(show=true){try{localStorage.setItem("loopIncrementalSave",JSON.stringify(g));if(show)$("log").textContent="저장 완료"}catch(e){$("log").textContent="저장을 지원하지 않는 환경이야."}}
+function save(show=true){syncAutoFlags();try{localStorage.setItem("loopIncrementalSave",JSON.stringify(g));if(show)$("log").textContent="저장 완료"}catch(e){$("log").textContent="저장을 지원하지 않는 환경이야."}}
 function askWipe(){secretStep=1;$("wipeBox").style.display="block"}
 function cancelWipe(){secretStep=secretStep===1?2:0;$("wipeBox").style.display="none"}
 function confirmWipe(){secretStep=0;g=fresh();save(false);render();$("wipeBox").style.display="none";$("log").textContent="저장 데이터 초기화 완료"}
 
 function loop(){
  const now=Date.now(),dt=Math.min((now-last)/1000,1);last=now;
+ const autoChanged=syncAutoFlags();
  const ts=tickSpeed(),tickDelta=ts*dt;
  g.p+=pps()*dt;g.t+=ts*tickGainMult()*dt;
  const passivePerTick=passiveRate()/60;
@@ -400,7 +427,7 @@ function loop(){
  if(g.autoMega&&g.u[9]&&autoMegaClock>=cd){autoMegaClock=0;if(g.l>=50)doMega()}
  if(g.autoSuper&&hasUltraMs(35)&&autoSuperClock>=cd){autoSuperClock=0;if(g.m>=100&&g.p>=1e8)doSuper()}
  if(g.autoUltra&&hasUltraMs(100)&&g.s>=25&&g.w>=10000)doUltra();
- render();if(Math.floor(now/5000)!==Math.floor((now-dt*1000)/5000))save(false);
+ render();if(autoChanged||Math.floor(now/5000)!==Math.floor((now-dt*1000)/5000))save(false);
 }
 render();setInterval(loop,100);
 </script></body></html>
